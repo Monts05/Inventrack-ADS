@@ -8,7 +8,7 @@ package inventrack_p1;
  *
  * @author Montse
  */
-import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.FlatDarkLaf;
 
 public class Inventrack_P1 {
 
@@ -16,13 +16,14 @@ public class Inventrack_P1 {
      * @param args the command line arguments
      */
     public static void main(String[] args) {
+        FlatDarkLaf.setup();
         try {
                javax.swing.UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatDarkLaf());
         } 
         catch (Exception ex) {
             System.err.println("Error al inicializar");
         }
-        new Login().setVisible(true);
+        java.awt.EventQueue.invokeLater(() -> new Login().setVisible(true));
     }
     
 }
