@@ -54,16 +54,17 @@ public class AlertInven extends javax.swing.JDialog {
         if (esAdmin) tabs.addTab("Alertas", buildAlertPanel());
         add(header, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
-        aplicarEstilo();
+        aplicarEstilo(esAdmin);
     }
-        private void aplicarEstilo(){
+        private void aplicarEstilo( boolean A){
 
     invTabla.setBackground(Color.WHITE);
-    alertTabla.setBackground(Color.WHITE);
-
+    if(A){
+        alertTabla.setBackground(Color.WHITE);
+        alertTabla.setForeground(new Color(15, 23, 42));
+    }
     invTabla.setForeground(new Color(15, 23, 42));
-    alertTabla.setForeground(new Color(15, 23, 42));
-
+    
     }
 
     /**

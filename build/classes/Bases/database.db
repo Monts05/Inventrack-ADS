@@ -1,0 +1,118 @@
+CREATE TABLE Usuario (
+    id_usuario INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    contrasena TEXT NOT NULL,
+    rol TEXT NOT NULL
+);
+CREATE TABLE Categoria (
+    id_categoria INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    descripcion TEXT
+);
+CREATE TABLE Producto (
+    id_producto INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    descripcion TEXT,
+    precio REAL NOT NULL,
+    id_categoria INTEGER NOT NULL,
+
+    FOREIGN KEY(id_categoria)
+        REFERENCES Categoria(id_categoria)
+);
+CREATE TABLE Inventario (
+    id_inventario INTEGER PRIMARY KEY AUTOINCREMENT,
+    stock_actual INTEGER NOT NULL,
+    stock_minimo INTEGER NOT NULL,
+
+    id_producto INTEGER NOT NULL UNIQUE,
+
+    FOREIGN KEY(id_producto)
+        REFERENCES Producto(id_producto)
+);
+CREATE TABLE Proveedor (
+    id_proveedor INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    contacto TEXT,
+    email TEXT,
+    telefono TEXT
+);
+CREATE TABLE EntradaMercancia (
+    id_entrada INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha DATETIME NOT NULL,
+    costo_total REAL NOT NULL,
+
+    id_proveedor INTEGER NOT NULL,
+    id_usuario INTEGER NOT NULL,
+
+    FOREIGN KEY(id_proveedor)
+        REFERENCES Proveedor(id_proveedor),
+
+    FOREIGN KEY(id_usuario)
+        REFERENCES Usuario(id_usuario)
+);
+CREATE TABLE DetalleEntrada (
+    id_detalle_entrada INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    cantidad INTEGER NOT NULL,
+    costo_unitario REAL NOT NULL,
+
+    id_entrada INTEGER NOT NULL,
+    id_producto INTEGER NOT NULL,
+
+    FOREIGN KEY(id_entrada)
+        REFERENCES EntradaMercancia(id_entrada),
+
+    FOREIGN KEY(id_producto)
+        REFERENCES Producto(id_producto)
+);
+CREATE TABLE Venta (
+    id_venta INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha DATETIME NOT NULL,
+    total REAL NOT NULL,
+
+    id_usuario INTEGER NOT NULL,
+
+    FOREIGN KEY(id_usuario)
+        REFERENCES Usuario(id_usuario)
+);
+CREATE TABLE DetalleVenta (
+    id_detalle_venta INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    cantidad INTEGER NOT NULL,
+    precio_unitario REAL NOT NULL,
+
+    id_venta INTEGER NOT NULL,
+    id_producto INTEGER NOT NULL,
+
+    FOREIGN KEY(id_venta)
+        REFERENCES Venta(id_venta),
+
+    FOREIGN KEY(id_producto)
+        REFERENCES Producto(id_producto)
+);
+CREATE TABLE Movimiento (
+    id_movimiento INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    tipo TEXT NOT NULL,
+    fecha DATETIME NOT NULL,
+    cantidad INTEGER NOT NULL,
+    descripcion TEXT,
+
+    id_producto INTEGER NOT NULL,
+
+    FOREIGN KEY(id_producto)
+        REFERENCES Producto(id_producto)
+);
+CREATE TABLE AlertaInventario (
+    id_alerta INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    estado INTEGER NOT NULL,
+    fecha_creacion DATETIME NOT NULL,
+    mensaje TEXT NOT NULL,
+
+    id_inventario INTEGER NOT NULL,
+
+    FOREIGN KEY(id_inventario)
+        REFERENCES Inventario(id_inventario)
+);
