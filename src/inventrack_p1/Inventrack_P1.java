@@ -8,6 +8,7 @@ package inventrack_p1;
  *
  * @author Montse
  */
+import GUI.Login;
 import com.formdev.flatlaf.FlatDarkLaf;
 
 public class Inventrack_P1 {
