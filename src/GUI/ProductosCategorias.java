@@ -5,10 +5,17 @@
 package GUI;
 
 import inventrack_p1.Bases.AppContext;
+
 import inventrack_p1.Clases.*;
+import inventrack_p1.DAO.InventarioDAO;
+import inventrack_p1.DAO.CateogriaDAO;
+import inventrack_p1.DAO.ProductoDAO;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
+import java.util.List;
+import java.awt.Color;
+import java.awt.Font;
 import javax.swing.*;
+import java.awt.BorderLayout;
 
 /**
  *
@@ -26,6 +33,12 @@ public class ProductosCategorias extends javax.swing.JDialog {
     // ── Categorias ─────────────────────────────────────────
     private DefaultTableModel catModel;
     private int               catSel = -1;
+    List<Inventario> invLocal = new InventarioDAO().getAll();
+    List<Producto> prodLocal = new ProductoDAO().getAll();
+    List<Categoria> catLocal = new CateogriaDAO().getAll();
+    ProductoDAO ProdDao = new ProductoDAO();
+    CateogriaDAO CatDao = new CateogriaDAO();
+    
     /**
      * Creates new form GestionProdu
      */
@@ -147,7 +160,6 @@ public class ProductosCategorias extends javax.swing.JDialog {
         btnNuevo1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnNuevo1.setForeground(new java.awt.Color(255, 255, 255));
         btnNuevo1.setText("+ Nuevo Producto");
-        btnNuevo1.addActionListener(this::btnNuevo1ActionPerformed);
 
         btnLimpiar1.setBackground(new java.awt.Color(10, 46, 99));
         btnLimpiar1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -440,10 +452,6 @@ public class ProductosCategorias extends javax.swing.JDialog {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void btnNuevo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevo1ActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnNuevo1ActionPerformed
-
     private void btnLimpiar1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiar1ActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_btnLimpiar1ActionPerformed
@@ -466,8 +474,8 @@ public class ProductosCategorias extends javax.swing.JDialog {
         tblProductos1.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 prodSel = tblProductos1.getSelectedRow();
-                if (prodSel >= 0 && prodSel < ctx.productos.size())
-                    populateProd(ctx.productos.get(prodSel));
+                if (prodSel >= 0 && prodSel < prodLocal.size())
+                    populateProd(prodLocal.get(prodSel));
             }
         });
 
@@ -479,13 +487,13 @@ public class ProductosCategorias extends javax.swing.JDialog {
         refreshProdTabla();
     }
         
-       private void populateProd(Producto p) {
+    private void populateProd(Producto p) {
         txtNom1.setText(p.getNombre());
         TxtDesc1.setText(p.getDescripcion());
         TxtPrecio1.setText(String.valueOf(p.getPrecio()));
         if (p.getCategoria() != null)
-            for (int i = 0; i < ctx.categorias.size(); i++)
-                if (ctx.categorias.get(i).getId() == p.getCategoria().getId()) {
+            for (int i = 0; i < catLocal.size(); i++)
+                if (catLocal.get(i).getId() == p.getCategoria().getId()) {
                     ProdCategoria.setSelectedIndex(i); break;
                 }
     }
@@ -496,9 +504,11 @@ public class ProductosCategorias extends javax.swing.JDialog {
         tblProductos1.clearSelection(); prodSel = -1;
     }
 
+
     private void refreshProdTabla() {
+        prodLocal = ProdDao.getAll();
         prodModel.setRowCount(0);
-        for (Producto p : ctx.productos)
+        for (Producto p : prodLocal)
             prodModel.addRow(new Object[]{
                 p.getId(), p.getNombre(), p.getDescripcion(),
                 String.format("$%.2f", p.getPrecio()),
@@ -515,47 +525,48 @@ public class ProductosCategorias extends javax.swing.JDialog {
         try {
             double precio = Double.parseDouble(precioStr);
             int catIdx = ProdCategoria.getSelectedIndex();
-            Categoria cat = (catIdx >= 0 && !ctx.categorias.isEmpty())
-                    ? ctx.categorias.get(catIdx) : null;
-            Producto p = new Producto(++ctx.contProductos, nombre,
-                    TxtDesc1.getText().trim(), precio, cat);
-            ctx.productos.add(p);
-            ctx.inventarios.add(new Inventario(++ctx.contInventarios, 0, 0, p));
+            int idCat = (catIdx >= 0 && !catLocal.isEmpty())
+                    ? catLocal.get(catIdx).getId() : 1;
+            ProdDao.insert(
+                    nombre, TxtDesc1.getText().trim(), precio, idCat);
             refreshProdTabla(); limpiarProd();
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Precio invalido.", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private void actualizarProducto() {
-        if (prodSel < 0) { JOptionPane.showMessageDialog(this, "Selecciona un producto."); return; }
+     private void actualizarProducto() {
+        if (prodSel < 0 || prodSel >= prodLocal.size()) {
+            JOptionPane.showMessageDialog(this, "Selecciona un producto."); return;
+        }
         try {
-            Producto p = ctx.productos.get(prodSel);
-            p.setNombre(txtNom1.getText().trim());
-            p.setDescripcion(TxtDesc1.getText().trim());
-            p.setPrecio(Double.parseDouble(TxtPrecio1.getText().trim()));
+            Producto p = prodLocal.get(prodSel);
             int catIdx = ProdCategoria.getSelectedIndex();
-            if (catIdx >= 0 && !ctx.categorias.isEmpty())
-                p.setCategoria(ctx.categorias.get(catIdx));
+            int idCat  = (catIdx >= 0 && !catLocal.isEmpty())
+                    ? catLocal.get(catIdx).getId() : (p.getCategoria()!=null?p.getCategoria().getId():1);
+            ProdDao.update(p.getId(),
+                    txtNom1.getText().trim(), TxtDesc1.getText().trim(),
+                    Double.parseDouble(TxtPrecio1.getText().trim()), idCat);
             refreshProdTabla(); limpiarProd();
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Precio invalido.", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
-
-    private void eliminarProducto() {
-        if (prodSel < 0) { JOptionPane.showMessageDialog(this, "Selecciona un producto."); return; }
+     private void eliminarProducto() {
+        if (prodSel < 0 || prodSel >= prodLocal.size()) {
+            JOptionPane.showMessageDialog(this, "Selecciona un producto."); return;
+        }
         if (JOptionPane.showConfirmDialog(this, "Eliminar producto?",
                 "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-            Producto p = ctx.productos.remove(prodSel);
-            ctx.inventarios.removeIf(inv -> inv.getProducto() == p);
+            ProdDao.delete(prodLocal.get(prodSel).getId());
             refreshProdTabla(); limpiarProd();
         }
     }
     private void refreshCatCombo() {
         if (ProdCategoria == null) return;
+        catLocal = CatDao.getAll();
         ProdCategoria.removeAllItems();
-        for (Categoria c : ctx.categorias) ProdCategoria.addItem(c.getNombre());
+        for (Categoria c : catLocal) ProdCategoria.addItem(c.getNombre());
     }
     
     private void buildCategoriasPanel() {
@@ -567,8 +578,8 @@ public class ProductosCategorias extends javax.swing.JDialog {
         tblCategorias.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 catSel = tblCategorias.getSelectedRow();
-                if (catSel >= 0 && catSel < ctx.categorias.size()) {
-                    Categoria c = ctx.categorias.get(catSel);
+                if (catSel >= 0 && catSel < catLocal.size()) {
+                    Categoria c = catLocal.get(catSel);
                     TxtNom2.setText(c.getNombre());
                     TxtDesc2.setText(c.getDescripcion());
                 }
@@ -578,21 +589,21 @@ public class ProductosCategorias extends javax.swing.JDialog {
         btnNuevo2.addActionListener(e -> {
             String n = TxtNom2.getText().trim();
             if (n.isEmpty()) { JOptionPane.showMessageDialog(this, "Nombre obligatorio."); return; }
-            ctx.categorias.add(new Categoria(++ctx.contCategorias, n, TxtDesc2.getText().trim()));
+            CatDao.insert(n, TxtDesc2.getText().trim());
             refreshCatTabla(); refreshCatCombo(); limpiarCat();
         });
         btnEditar2.addActionListener(e -> {
-            if (catSel < 0) { JOptionPane.showMessageDialog(this, "Selecciona una categoria."); return; }
-            Categoria c = ctx.categorias.get(catSel);
-            c.setNombre(TxtNom2.getText().trim());
-            c.setDescripcion(TxtDesc2.getText().trim());
+            if (catSel < 0 || catSel >= catLocal.size()) { JOptionPane.showMessageDialog(this, "Selecciona una categoria."); return; }
+            Categoria c = catLocal.get(catSel);
+            CatDao.update(c.getId(),
+                    TxtNom2.getText().trim(), TxtDesc2.getText().trim());
             refreshCatTabla(); refreshCatCombo(); limpiarCat();
         });
         btnEliminar2.addActionListener(e -> {
-            if (catSel < 0) { JOptionPane.showMessageDialog(this, "Selecciona una categoria."); return; }
+            if (catSel < 0 || catSel >= catLocal.size()) { JOptionPane.showMessageDialog(this, "Selecciona una categoria."); return; }
             if (JOptionPane.showConfirmDialog(this, "Eliminar categoria?",
                     "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-                ctx.categorias.remove(catSel);
+                CatDao.delete(catLocal.get(catSel).getId());
                 refreshCatTabla(); refreshCatCombo(); limpiarCat();
             }
         });
@@ -600,7 +611,6 @@ public class ProductosCategorias extends javax.swing.JDialog {
 
         refreshCatTabla();
     }
-
     private void limpiarCat() {
         TxtNom2.setText(""); TxtDesc2.setText("");
         tblCategorias.clearSelection(); catSel = -1;
@@ -608,7 +618,7 @@ public class ProductosCategorias extends javax.swing.JDialog {
 
     private void refreshCatTabla() {
         catModel.setRowCount(0);
-        for (Categoria c : ctx.categorias)
+        for (Categoria c : catLocal)
             catModel.addRow(new Object[]{c.getId(), c.getNombre(), c.getDescripcion()});
     }
     /**

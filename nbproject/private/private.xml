@@ -12,12 +12,14 @@
     </editor-bookmarks>
     <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
         <group>
-            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/GUI/HistorialMovimientos.java</file>
+            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/DAO/UsuarioDAO.java</file>
+            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/Clases/Empleado.java</file>
+            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/DAO/MovimientoDAO.java</file>
             <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/GUI/ProductosCategorias.java</file>
-            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/GUI/EntradasMercancias.java</file>
-            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/GUI/Proveedores.java</file>
-            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/GUI/Login.java</file>
+            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/DAO/InventarioDAO.java</file>
+            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/Services/VentaService.java</file>
             <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/GUI/Usuarios.java</file>
+            <file>file:/C:/Users/Admin/Desktop/Inventrack/Inventrack-ADS/src/GUI/Ventas.java</file>
         </group>
     </open-files>
 </project-private>

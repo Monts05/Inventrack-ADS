@@ -6,6 +6,8 @@ package GUI;
 
 import inventrack_p1.Bases.AppContext;
 import inventrack_p1.Clases.*;
+import inventrack_p1.DAO.UsuarioDAO;
+import java.util.List;
 import java.awt.Color;
 import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
@@ -22,6 +24,8 @@ public class Usuarios extends javax.swing.JDialog {
     private final AppContext ctx = AppContext.get();
     private DefaultTableModel UsuaModel;
     private int sel = -1;
+    List<Usuario> UsuaLocal = new UsuarioDAO().getAll();
+    UsuarioDAO UsuaDao = new UsuarioDAO();
     /**
      * Creates new form Usuarios
      */
@@ -64,37 +68,18 @@ public class Usuarios extends javax.swing.JDialog {
     }
     private void agregar() {
 
-    String nombre = txtNom.getText().trim();
-    String email = txtEmail.getText().trim();
-    String contra = txtContra.getText().trim();
-
-    if (nombre.isEmpty() || email.isEmpty() || contra.isEmpty()) {
-        JOptionPane.showMessageDialog(this,
-                "Todos los campos son obligatorios.");
-        return;
-    }
-
-    String rol = CmbRol.getSelectedItem().toString();
-
-    Usuario nuevo;
-
-    int id =++ctx.contUsuarios; // usa tu contador de usuarios
-
-    if (rol.equals("Administrador")) {
-        nuevo = new Administrador(id, nombre, email, contra);
-    } else {
-        nuevo = new Empleado(id, nombre, email, contra);
-    }
-
-    ctx.usuarios.add(nuevo);
-
-    refresh();
-    limpiar();
+        String nombre = txtNom.getText().trim();
+        String email  = txtEmail.getText().trim();
+        String pass   = txtContra.getText().trim();
+        String rol    = (String) CmbRol.getSelectedItem();
+        if (nombre.isEmpty() || email.isEmpty() || pass.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Todos los campos son obligatorios.");
+            return;
+        }
+        UsuaDao.insert(nombre, email, pass, rol);
+        refresh();
+        txtNom.setText(""); txtEmail.setText(""); txtContra.setText("");
 }
-    private void limpiar() {
-        txtNom.setText(""); txtEmail.setText("");
-        txtContra.setText(""); sel = -1;
-    }
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -128,7 +113,6 @@ public class Usuarios extends javax.swing.JDialog {
         jPanel4.setBackground(new java.awt.Color(247, 245, 250));
 
         CmbRol.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        CmbRol.addActionListener(this::CmbRolActionPerformed);
 
         lblRol.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         lblRol.setText("Rol:");
@@ -137,7 +121,6 @@ public class Usuarios extends javax.swing.JDialog {
         btnNuevoUsuario.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnNuevoUsuario.setForeground(new java.awt.Color(255, 255, 255));
         btnNuevoUsuario.setText("+ Nuevo Usuario");
-        btnNuevoUsuario.addActionListener(this::btnNuevoUsuarioActionPerformed);
 
         jLabel4.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         jLabel4.setForeground(new java.awt.Color(0, 51, 51));
@@ -271,19 +254,12 @@ public class Usuarios extends javax.swing.JDialog {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
-
-    private void btnNuevoUsuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevoUsuarioActionPerformed
-
-    }//GEN-LAST:event_btnNuevoUsuarioActionPerformed
-
-    private void CmbRolActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CmbRolActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_CmbRolActionPerformed
-private void refresh() {
+    private void refresh() {
+        UsuaLocal =UsuaDao.getAll();
         UsuaModel.setRowCount(0);
-        for (Usuario p : ctx.usuarios)
+        for (Usuario p : UsuaLocal)
             UsuaModel.addRow(new Object[]{
-                p.getId(), p.getNombre(), p.getEmail()
+                p.getId(), p.getNombre(), p.getEmail(), p.getRol()
             });
     }
     /**

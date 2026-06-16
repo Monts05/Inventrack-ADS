@@ -270,9 +270,6 @@
         </Property>
         <Property name="text" type="java.lang.String" value="Registrar Venta"/>
       </Properties>
-      <Events>
-        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnRegistroActionPerformed"/>
-      </Events>
     </Component>
     <Component class="javax.swing.JLabel" name="lblTot">
       <Properties>
@@ -295,9 +292,6 @@
         </Property>
         <Property name="text" type="java.lang.String" value="Limpiar Carrito"/>
       </Properties>
-      <Events>
-        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnLimpiarActionPerformed"/>
-      </Events>
     </Component>
     <Component class="javax.swing.JButton" name="btnQuitar">
       <Properties>

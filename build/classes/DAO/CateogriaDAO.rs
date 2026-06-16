@@ -1,0 +1,4 @@
+inventrack_p1.dao.CategoriaDAO
+inventrack_p1.DAO.CateogriaDAO
+inventrack_p1.dao.CateogriaDAO
+inventrack_p1.DAO.CategoriaDAO

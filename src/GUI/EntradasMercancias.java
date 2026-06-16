@@ -5,6 +5,8 @@
 package GUI;
 import inventrack_p1.Bases.AppContext;
 import inventrack_p1.Clases.*;
+import inventrack_p1.DAO.*;
+import inventrack_p1.Services.EntradaServices;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import javax.swing.*;
@@ -20,6 +22,11 @@ public class EntradasMercancias extends javax.swing.JFrame {
     private DefaultTableModel  itemsModel;
     private final AppContext        ctx     = AppContext.get();
     private final List<DetalleEntrada> items = new ArrayList<>();
+    private List<Proveedor> provLocales = new ArrayList<>();
+    private  List<Producto> prodLocales = new ArrayList<>();
+    private final ProveedorDAO provDAO = new ProveedorDAO();
+    private final ProductoDAO prodDAO = new ProductoDAO();
+    private final EntradaServices Entrad = new EntradaServices();
     /**
      * Creates new form Ventas
      */
@@ -297,10 +304,11 @@ public class EntradasMercancias extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_btnQuitarActionPerformed
     private void EntMer() {
-        
-        ctx.proveedores.forEach(p -> CmbProv.addItem(p.getNombre()));
+        provLocales = provDAO.getAll();
+        provLocales.forEach(p -> CmbProv.addItem(p.getEmpresa()));
 
-        ctx.productos.forEach(p -> CmbProd.addItem(p.getNombre()));
+        prodLocales = prodDAO.getAll();
+        prodLocales.forEach(p -> CmbProd.addItem(p.getNombre()));
         actualizarPrecioLabel();
         CmbProd.addActionListener(e -> actualizarPrecioLabel());
 
@@ -341,23 +349,26 @@ public class EntradasMercancias extends javax.swing.JFrame {
 
     private void agregarItem() {
         int idx = CmbProd.getSelectedIndex();
-        if (idx < 0 || ctx.productos.isEmpty()) {
+        if (idx < 0 || prodLocales.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Selecciona un producto."); return;
         }
         int cant;
+        double costo;
         try {
             cant  = Integer.parseInt(txtCant.getText().trim());
-            if (cant <= 0 ) throw new NumberFormatException();
+            String costoStr = lblPrecio.getText().replace("$","").trim();
+            costo = costoStr.isEmpty() ? 0 : Double.parseDouble(costoStr);
+            if (cant <= 0) throw new NumberFormatException();
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Cantidad o costo invalidos.", "Error",
                     JOptionPane.ERROR_MESSAGE); return;
         }
-        Producto p = ctx.productos.get(idx);
-        items.add(new DetalleEntrada(items.size() + 1, cant, p.getPrecio(), p));
+        Producto p = prodLocales.get(idx);
+        items.add(new DetalleEntrada(items.size() + 1, cant, costo, p));
         refreshItems();
         txtCant.setText("1"); lblPrecio.setText("0.00");
     }
-private void actualizarSubtotal() {
+    private void actualizarSubtotal() {
     try {
         int cantidad = Integer.parseInt(txtCant.getText());
 
@@ -372,29 +383,21 @@ private void actualizarSubtotal() {
         lblPrecio1.setText("$0.00");
     }
 }
-    private void registrarEntrada() {
+   private void registrarEntrada() {
         if (items.isEmpty()) { JOptionPane.showMessageDialog(this, "Agrega productos primero."); return; }
         int provIdx = CmbProv.getSelectedIndex();
-        if (provIdx < 0 || ctx.proveedores.isEmpty()) {
+        if (provIdx < 0 || provLocales.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Selecciona un proveedor."); return;
         }
-        Proveedor prov = ctx.proveedores.get(provIdx);
-        EntradaMercancia entrada = new EntradaMercancia(++ctx.contEntradas, prov);
-        for (DetalleEntrada d : items) entrada.agregarDetalle(d);
-        int[] cont = {ctx.contMovimientos};
-        try {
-            entrada.registrar(ctx.inventarios, ctx.movimientos, cont);
-            ctx.contMovimientos = cont[0];
-            ctx.entradas.add(entrada);
+            int idProv    = provLocales.get(provIdx).getId();
+            Usuario u = AppContext.get().usuarioActual;
+            int idUsuario = (u != null) ? u.getId() : 1;
+            double costo = items.stream().mapToDouble(DetalleEntrada::calcularSubtotal).sum();
+            Entrad.registrarEntrada(items, idProv, idUsuario);
             items.clear();
             refreshItems();
             JOptionPane.showMessageDialog(this,
-                    "Entrada registrada!\nCosto total: $" + String.format("%.2f", entrada.getCostoTotal()));
-        } catch (RuntimeException ex) {
-            ctx.contEntradas--;
-            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Error",
-                    JOptionPane.ERROR_MESSAGE);
-        }
+                    "Entrada registrada!\nCosto total: $" + String.format("%.2f", costo));
     }
 
     private void refreshItems() {
@@ -414,8 +417,8 @@ private void actualizarSubtotal() {
     }
     private void actualizarPrecioLabel() {
         int idx = CmbProd.getSelectedIndex();
-        if (idx >= 0 && idx < ctx.productos.size())
-            lblPrecio.setText(String.format("$%.2f", ctx.productos.get(idx).getPrecio()));
+        if (idx >= 0 && idx < prodLocales.size())
+            lblPrecio.setText(String.format("$%.2f", prodLocales.get(idx).getPrecio()));
         else
             lblPrecio.setText("$0.00");
     }

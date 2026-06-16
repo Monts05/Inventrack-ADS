@@ -3,6 +3,8 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
  */
 package inventrack_p1;
+import inventrack_p1.Bases.ConexionDB;
+import inventrack_p1.Bases.InicializadorDB;
 
 /**
  *
@@ -17,13 +19,13 @@ public class Inventrack_P1 {
      * @param args the command line arguments
      */
     public static void main(String[] args) {
+        ConexionDB.inicializar("database.db");
+        InicializadorDB.init(ConexionDB.getConn());
+        // 2. Look & feel
         FlatDarkLaf.setup();
-        try {
-               javax.swing.UIManager.setLookAndFeel(new com.formdev.flatlaf.FlatDarkLaf());
-        } 
-        catch (Exception ex) {
-            System.err.println("Error al inicializar");
-        }
+        try { javax.swing.UIManager.setLookAndFeel(new FlatDarkLaf()); }
+        catch (Exception ex) { System.err.println("LookAndFeel error: " + ex.getMessage()); }
+
         java.awt.EventQueue.invokeLater(() -> new Login().setVisible(true));
     }
     

@@ -6,7 +6,9 @@ package GUI;
 
 import inventrack_p1.Bases.AppContext;
 import inventrack_p1.Clases.*;
+import inventrack_p1.DAO.ProveedorDAO;
 import javax.swing.table.DefaultTableModel;
+import java.util.List;
 import java.awt.*;
 import javax.swing.*;
 
@@ -22,6 +24,8 @@ public class Proveedores extends javax.swing.JDialog {
     // ── Productos ──────────────────────────────────────────
     private DefaultTableModel ProvModel;
     private int sel = -1;
+    List<Proveedor> ProvLocal = new ProveedorDAO().getAll();
+    ProveedorDAO ProvDao = new ProveedorDAO();
 
     /**
      * Creates new form GestionProdu
@@ -49,55 +53,55 @@ public class Proveedores extends javax.swing.JDialog {
     }
     
     private void CreateTableProv() {
-        // ── Tabla (CENTER) ────────────────────────────────
-        ProvModel = new DefaultTableModel(
-                new String[]{"ID", "Nombre", "Contacto", "Email", "Telefono"}, 0) {
+        ProvModel = new javax.swing.table.DefaultTableModel(
+                new String[]{"ID","Empresa","Contacto","Email","Telefono"}, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         };
         tblProv.setModel(ProvModel);
-        tblProv.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tblProv.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         tblProv.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 sel = tblProv.getSelectedRow();
-                if (sel >= 0 && sel < ctx.proveedores.size()) populate(ctx.proveedores.get(sel));
+                if (sel >= 0 && sel < ProvLocal.size()) populate(ProvLocal.get(sel));
             }
         });
-
-        // ── Acciones ──────────────────────────────────────
         btnNuevo.addActionListener(e -> agregar());
         btnEditar.addActionListener(e -> actualizar());
         btnEliminar.addActionListener(e -> eliminar());
         btnLimpiar.addActionListener(e -> limpiar());
-
         refresh();
     }
     
     private void agregar() {
-        String Empresa = TxtEmp.getText().trim();
-        if (Empresa.isEmpty()) { JOptionPane.showMessageDialog(this, "Nombre obligatorio."); return; }
-        ctx.proveedores.add(new Proveedor(++ctx.contProveedores, Empresa,
-                TxtNom.getText().trim(), TxtEmail.getText().trim(), TxtNumero.getText().trim()));
+        String emp = TxtEmp.getText().trim(), nom = TxtNom.getText().trim();
+        if (emp.isEmpty()) { javax.swing.JOptionPane.showMessageDialog(this,"Empresa obligatoria."); return; }
+        ProvDao.insert(emp, nom, TxtEmail.getText().trim(), TxtNumero.getText().trim());
         refresh(); limpiar();
     }
 
     private void actualizar() {
-        if (sel < 0) { JOptionPane.showMessageDialog(this, "Selecciona un proveedor."); return; }
-        Proveedor p = ctx.proveedores.get(sel);
-        p.setEmpresa(TxtEmp.getText().trim());
-        p.setNombre(TxtNom.getText().trim());
-        p.setEmail(TxtEmail.getText().trim());
-        p.setTelefono(TxtNumero.getText().trim());
+        if (sel < 0 || sel >= ProvLocal.size()) {
+            javax.swing.JOptionPane.showMessageDialog(this,"Selecciona un proveedor."); return;
+        }
+        inventrack_p1.Clases.Proveedor p = ProvLocal.get(sel);
+        ProvDao.update(p.getId(),
+                TxtEmp.getText().trim(), TxtNom.getText().trim(),
+                TxtEmail.getText().trim(), TxtNumero.getText().trim());
         refresh(); limpiar();
     }
 
     private void eliminar() {
-        if (sel < 0) { JOptionPane.showMessageDialog(this, "Selecciona un proveedor."); return; }
-        if (JOptionPane.showConfirmDialog(this, "Eliminar proveedor?",
-                "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-            ctx.proveedores.remove(sel);
+        if (sel < 0 || sel >= ProvLocal.size()) {
+            javax.swing.JOptionPane.showMessageDialog(this,"Selecciona un proveedor."); return;
+        }
+        if (javax.swing.JOptionPane.showConfirmDialog(this,"Eliminar proveedor?",
+                "Confirmar", javax.swing.JOptionPane.YES_NO_OPTION)
+                == javax.swing.JOptionPane.YES_OPTION) {
+            ProvDao.delete(ProvLocal.get(sel).getId());
             refresh(); limpiar();
         }
     }
+
 
     private void populate(Proveedor p) {
         TxtEmp.setText(p.getEmpresa());
@@ -112,9 +116,10 @@ public class Proveedores extends javax.swing.JDialog {
         tblProv.clearSelection(); sel = -1;
     }
 
-    private void refresh() {
+ private void refresh() {
+        ProvLocal = ProvDao.getAll();
         ProvModel.setRowCount(0);
-        for (Proveedor p : ctx.proveedores)
+        for (inventrack_p1.Clases.Proveedor p : ProvLocal)
             ProvModel.addRow(new Object[]{
                 p.getId(), p.getEmpresa(), p.getNombre(), p.getEmail(), p.getTelefono()
             });

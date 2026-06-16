@@ -5,6 +5,9 @@
 package GUI;
 import inventrack_p1.Bases.AppContext;
 import inventrack_p1.Clases.*;
+import inventrack_p1.DAO.ProductoDAO;
+import inventrack_p1.DAO.InventarioDAO;
+import inventrack_p1.Services.VentaService;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import javax.swing.*;
@@ -20,6 +23,11 @@ public class Ventas extends javax.swing.JFrame {
     private DefaultTableModel  carritoModel;
     private final AppContext        ctx     = AppContext.get();
     private final List<DetalleVenta> carrito = new ArrayList<>();
+    
+    List<Producto> prodLocal = new ProductoDAO().getAll();
+    ProductoDAO ProdDao = new ProductoDAO();
+    InventarioDAO InvDao = new InventarioDAO();
+    VentaService VenSer = new VentaService();
     /**
      * Creates new form Ventas
      */
@@ -175,11 +183,6 @@ public class Ventas extends javax.swing.JFrame {
         btnRegistro.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnRegistro.setForeground(new java.awt.Color(255, 255, 255));
         btnRegistro.setText("Registrar Venta");
-        btnRegistro.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnRegistroActionPerformed(evt);
-            }
-        });
 
         lblTot.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         lblTot.setText("                           ");
@@ -188,11 +191,6 @@ public class Ventas extends javax.swing.JFrame {
         btnLimpiar.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnLimpiar.setForeground(new java.awt.Color(255, 255, 255));
         btnLimpiar.setText("Limpiar Carrito");
-        btnLimpiar.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnLimpiarActionPerformed(evt);
-            }
-        });
 
         btnQuitar.setBackground(new java.awt.Color(10, 46, 99));
         btnQuitar.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -249,20 +247,12 @@ public class Ventas extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_btnCarritoActionPerformed
 
-    private void btnRegistroActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistroActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnRegistroActionPerformed
-
-    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnLimpiarActionPerformed
-
     private void btnQuitarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnQuitarActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_btnQuitarActionPerformed
 
     private void Venta() {
-        ctx.productos.forEach(p -> CmbProd.addItem(p.getNombre()));
+        prodLocal.forEach(p -> CmbProd.addItem(p.getNombre()));
         actualizarPrecioLabel();
         CmbProd.addActionListener(e -> actualizarPrecioLabel());
 
@@ -301,15 +291,15 @@ public class Ventas extends javax.swing.JFrame {
     }
     private void actualizarPrecioLabel() {
         int idx = CmbProd.getSelectedIndex();
-        if (idx >= 0 && idx < ctx.productos.size())
-            lblPrecio.setText(String.format("$%.2f", ctx.productos.get(idx).getPrecio()));
+        if (idx >= 0 && idx < prodLocal.size())
+            lblPrecio.setText(String.format("$%.2f", prodLocal.get(idx).getPrecio()));
         else
             lblPrecio.setText("$0.00");
     }
 
     private void agregarAlCarrito() {
         int idx = CmbProd.getSelectedIndex();
-        if (idx < 0 || ctx.productos.isEmpty()) {
+        if (idx < 0 || prodLocal.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Selecciona un producto."); return;
         }
         int cant;
@@ -319,7 +309,7 @@ public class Ventas extends javax.swing.JFrame {
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Cantidad invalida.", "Error", JOptionPane.ERROR_MESSAGE); return;
         }
-        Producto p = ctx.productos.get(idx);
+        Producto p = prodLocal.get(idx);
         // Verificar stock disponible
         Inventario inv = buscarInventario(p);
         if (inv != null && inv.getStockActual() < cant) {
@@ -336,30 +326,28 @@ public class Ventas extends javax.swing.JFrame {
         if (carrito.isEmpty()) {
             JOptionPane.showMessageDialog(this, "El carrito esta vacio."); return;
         }
-        // Pre-verificar stock de todos los items
+        // Pre-verificar stock
         for (DetalleVenta d : carrito) {
-            Inventario inv = buscarInventario(d.getProducto());
-            if (inv == null || inv.getStockActual() < d.getCantidad()) {
+            int stock = InvDao.getStock(d.getProducto().getId());
+            if (stock < d.getCantidad()) {
                 JOptionPane.showMessageDialog(this,
-                        "Stock insuficiente para: " + d.getProducto().getNombre(),
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                        "Stock insuficiente para: " + d.getProducto().getNombre() +
+                        ". Disponible: " + stock, "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
         }
-
-        Venta venta = new Venta(++ctx.contVentas);
-        for (DetalleVenta d : carrito) venta.agregarDetalle(d);
-        int[] cont = {ctx.contMovimientos};
         try {
-            venta.registrar(ctx.inventarios, ctx.movimientos, cont);
-            ctx.contMovimientos = cont[0];
-            ctx.ventas.add(venta);
+            int idUsuario = AppContext.get().usuarioActual != null
+                    ? AppContext.get().usuarioActual.getId() : 1;
+            VenSer.registrarVenta(carrito, idUsuario);
+            double total = carrito.stream().mapToDouble(DetalleVenta::calcularSubtotal).sum();
             carrito.clear();
             refreshCarrito();
             JOptionPane.showMessageDialog(this,
-                    "Venta registrada exitosamente!\nTotal: $" + String.format("%.2f", venta.getTotal()));
-        } catch (RuntimeException ex) {
-            ctx.contVentas--;
+                    "Venta registrada exitosamente!\nTotal: $" + String.format("%.2f", total));
+        } catch (java.sql.SQLException ex) {
+            System.out.println("Error al registrar: " + ex.getMessage());
+            ex.printStackTrace(); // imprime el stack trace completo en consola
             JOptionPane.showMessageDialog(this, "Error al registrar: " + ex.getMessage(),
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
@@ -382,9 +370,8 @@ public class Ventas extends javax.swing.JFrame {
     }
 
     private Inventario buscarInventario(Producto p) {
-        return ctx.inventarios.stream()
-                .filter(i -> i.getProducto().getId() == p.getId())
-                .findFirst().orElse(null);
+        int stock = InvDao.getStock(p.getId());
+        return new Inventario(0, stock, 0, p);
     }
     private void actualizarSubtotal() {
     try {

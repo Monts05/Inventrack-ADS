@@ -5,10 +5,14 @@
 package GUI;
 
 import inventrack_p1.Bases.AppContext;
+import inventrack_p1.DAO.*;
 import inventrack_p1.Clases.*;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
+import java.util.List;
+import java.awt.Color;
+import java.awt.Font;
 import javax.swing.*;
+import java.awt.BorderLayout;
 
 /**
  *
@@ -20,6 +24,8 @@ public class HistorialMovimientos extends javax.swing.JDialog {
 
     private final AppContext ctx = AppContext.get();
     private DefaultTableModel movModel;
+    private MovimientoDAO MovDao = new MovimientoDAO();
+    private InventarioDAO InvDao = new InventarioDAO();
     /**
      * Creates new form GestionProdu
      */
@@ -209,7 +215,7 @@ public class HistorialMovimientos extends javax.swing.JDialog {
 
     private void refreshMovimientos() {
         movModel.setRowCount(0);
-        for (Movimiento m : ctx.movimientos)
+        for (Movimiento m : MovDao.getAll())
             movModel.addRow(new Object[]{
                 m.getId(), m.getTipo(),
                 m.getProducto().getNombre(),
@@ -235,7 +241,7 @@ public class HistorialMovimientos extends javax.swing.JDialog {
 
     private void generarReporte() {
         StringBuilder sb = new StringBuilder();
-        String fecha = new inventrack_p1.Clases.Fecha().fechaActual();
+        String fecha = new Fecha().fechaActual();
 
         sb.append("============================================\n");
         sb.append("  REPORTE DE INVENTARIO\n");
@@ -248,7 +254,7 @@ public class HistorialMovimientos extends javax.swing.JDialog {
         sb.append("-".repeat(55)).append("\n");
 
         double valorTotal = 0;
-        for (Inventario inv : ctx.inventarios) {
+        for (Inventario inv : InvDao.getAll()) {
             String estado = inv.getStockActual() <= inv.getStockMinimo() ? "BAJO" : "OK";
             double valor  = inv.getStockActual() * inv.getProducto().getPrecio();
             valorTotal   += valor;
@@ -261,17 +267,25 @@ public class HistorialMovimientos extends javax.swing.JDialog {
         sb.append("-".repeat(55)).append("\n");
         sb.append(String.format("Valor total en inventario: $%.2f%n%n", valorTotal));
 
-        sb.append("-- RESUMEN DE OPERACIONES --\n");
-        long entradas = ctx.movimientos.stream().filter(m -> m.getTipo().equals("ENTRADA")).count();
-        long salidas  = ctx.movimientos.stream().filter(m -> m.getTipo().equals("SALIDA")).count();
-        sb.append("Total movimientos : ").append(ctx.movimientos.size()).append("\n");
-        sb.append("Entradas          : ").append(entradas).append("\n");
-        sb.append("Salidas (ventas)  : ").append(salidas).append("\n");
-        sb.append("Ventas registradas: ").append(ctx.ventas.size()).append("\n\n");
+       MovimientoDAO movimientoDAO = new MovimientoDAO();
+        List<Movimiento> movimientos = movimientoDAO.getAll();
+
+    long entradas = movimientos.stream()
+            .filter(m -> "ENTRADA".equals(m.getTipo()))
+            .count();
+
+    long salidas = movimientos.stream()
+            .filter(m -> "SALIDA".equals(m.getTipo()))
+            .count();
+
+    sb.append("-- RESUMEN DE OPERACIONES --\n");
+    sb.append("Total movimientos : ").append(movimientos.size()).append("\n");
+    sb.append("Entradas          : ").append(entradas).append("\n");
+    sb.append("Salidas (ventas)  : ").append(salidas).append("\n\n");
 
         sb.append("-- ALERTAS ACTIVAS --\n");
         boolean hayAlertas = false;
-        for (Inventario inv : ctx.inventarios)
+        for (Inventario inv : InvDao.getAll())
             for (AlertaInventario a : inv.getAlertas())
                 if (a.isActiva()) {
                     sb.append("  [!] ").append(a.getMensaje()).append("\n");
@@ -284,8 +298,6 @@ public class HistorialMovimientos extends javax.swing.JDialog {
         TxtReporte.setText(sb.toString());
         TxtReporte.setCaretPosition(0);
 
-        // Guardar en contexto
-        ctx.reportes.add(new Reporte(++ctx.contReportes, "Reporte General"));
     }
     /**
      * @param args the command line arguments

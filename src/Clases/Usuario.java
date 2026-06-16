@@ -18,6 +18,7 @@ public abstract class Usuario {
     public int getId() { return id; }
     public String getNombre() { return nombre; }
     public String getEmail() { return email; }
+    public String getContra() { return contrasena; }
 
     public boolean iniciarSesion(String emailIngresado, String pass) {
         if (emailIngresado.equals(email) && pass.equals(contrasena)) {

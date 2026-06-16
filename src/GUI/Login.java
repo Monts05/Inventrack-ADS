@@ -1,6 +1,7 @@
 package GUI;
 
 import inventrack_p1.Bases.AppContext;
+import inventrack_p1.DAO.UsuarioDAO;
 import inventrack_p1.Clases.Usuario;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -20,6 +21,7 @@ import javax.swing.JOptionPane;
 public class Login extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(Login.class.getName());
+    private UsuarioDAO usuarioDAO = new UsuarioDAO();
 
     /**
      * Creates new form Login
@@ -228,7 +230,7 @@ public class Login extends javax.swing.JFrame {
 
     private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
  
-        String email = txtUsuario.getText().trim();
+       String email = txtUsuario.getText().trim();
         String pass  = new String(txtPassword.getPassword());
 
         if (email.isEmpty() || pass.isEmpty()) {
@@ -237,17 +239,16 @@ public class Login extends javax.swing.JFrame {
             return;
         }
 
-        for (Usuario u : AppContext.get().usuarios) {
-            if (u.iniciarSesion(email, pass)) {
-                AppContext.get().usuarioActual = u;
-                new DashBoardnuev().setVisible(true);
-                dispose();
-                return;
-            }
+        
+        Usuario u = usuarioDAO.validarLogin(email, pass);
+        if (u != null) {
+            AppContext.get().usuarioActual = u;
+            new DashBoardnuev().setVisible(true);
+            dispose();
+        } else {
+            JOptionPane.showMessageDialog(this, "Email o contrasena incorrectos.",
+                    "Error de acceso", JOptionPane.ERROR_MESSAGE);
         }
-        JOptionPane.showMessageDialog(this, "Email o contrasena incorrectos.",
-                "Error de acceso", JOptionPane.ERROR_MESSAGE);
-
     }//GEN-LAST:event_btnLoginActionPerformed
 
     /**

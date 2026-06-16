@@ -7,6 +7,7 @@ package GUI;
 import javax.swing.JOptionPane;
 import inventrack_p1.Clases.*;
 import inventrack_p1.Bases.AppContext;
+import inventrack_p1.DAO.*;
 import java.awt.*;
 import javax.swing.*;
 import static javax.swing.WindowConstants.DISPOSE_ON_CLOSE;
@@ -19,6 +20,8 @@ public class AlertInven extends javax.swing.JDialog {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(AlertInven.class.getName());
     private final AppContext ctx = AppContext.get();
+    private InventarioDAO inventarioDAO = new InventarioDAO();
+    private AlertaDAO alertaDAO = new AlertaDAO();
      // Tab Inventario
     private DefaultTableModel invModel;
     private JTable            invTabla;
@@ -129,14 +132,21 @@ private JPanel buildInvPanel(boolean esAdmin) {
         refreshInv();
         return panel;
     }
+ private java.util.List<Inventario> invLocales = new java.util.ArrayList<>();
 
     private void actualizarMin() {
         if (invSel < 0) { JOptionPane.showMessageDialog(this, "Selecciona un producto."); return; }
         try {
             int nuevoMin = Integer.parseInt(txtNuevoMin.getText().trim());
-            Inventario inv = ctx.inventarios.get(invSel);
+            if (invSel >= invLocales.size()) return;
+            Inventario inv = invLocales.get(invSel);
+            inventarioDAO.updateMin(inv.getId(), nuevoMin);
             inv.setStockMinimo(nuevoMin);
-            inv.verificarAlerta();
+            if (inv.getStockActual() <= nuevoMin) {
+                String msg = "Stock bajo en '" + inv.getProducto().getNombre() +
+                             "'. Stock actual: " + inv.getStockActual();
+                alertaDAO.insert(msg, inv.getId());
+            }
             refreshInv();
             txtNuevoMin.setText("");
             JOptionPane.showMessageDialog(this, "Stock minimo actualizado a " + nuevoMin + ".");
@@ -146,9 +156,11 @@ private JPanel buildInvPanel(boolean esAdmin) {
         }
     }
 
+
     private void refreshInv() {
+        invLocales = inventarioDAO.getAll();
         invModel.setRowCount(0);
-        for (Inventario inv : ctx.inventarios) {
+        for (Inventario inv : invLocales) {
             String estado = inv.getStockActual() <= inv.getStockMinimo() ? "BAJO" : "OK";
             invModel.addRow(new Object[]{
                 inv.getProducto().getNombre(),
@@ -185,14 +197,8 @@ private JPanel buildInvPanel(boolean esAdmin) {
 
     private void refreshAlertas() {
         alertModel.setRowCount(0);
-        for (Inventario inv : ctx.inventarios)
-            for (AlertaInventario a : inv.getAlertas())
-                alertModel.addRow(new Object[]{
-                    inv.getProducto().getNombre(),
-                    a.getMensaje(),
-                    a.getFechaCreacion(),
-                    a.isActiva() ? "Activa" : "Inactiva"
-                });
+        for (Object[] row : alertaDAO.getTableData())
+            alertModel.addRow(row);
     }
     /**
      * @param args the command line arguments
